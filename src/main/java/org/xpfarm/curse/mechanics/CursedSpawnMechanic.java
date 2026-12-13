@@ -4,6 +4,7 @@ import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.CreatureSpawner;
 import org.bukkit.entity.*;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -33,6 +34,8 @@ public class CursedSpawnMechanic implements CursedMechanic {
     public static final String MECHANIC_ID = "CS25P";
     public static final String BOOK_ID = "cs25p_cursed_spawn_book";
     public static final String MECHANIC_NAME = "Cursed Spawn";
+    /** Permission needed to summon a Cursed Spawn (default: true in plugin.yml). */
+    public static final String SUMMON_PERMISSION = "curse.summon.cs25p";
 
     public CursedSpawnMechanic(CursePlugin plugin) {
         this.plugin = plugin;
@@ -128,6 +131,11 @@ public class CursedSpawnMechanic implements CursedMechanic {
 
     @Override
     public boolean canActivate(Player player) {
+        if (!player.hasPermission(SUMMON_PERMISSION)) {
+            player.sendMessage(Component.text("You don't have permission to summon a Cursed Spawn.", NamedTextColor.RED));
+            return false;
+        }
+
         // Check if player already has active mechanic
         if (hasActiveMechanic(player)) {
             player.sendMessage(Component.text("You already have an active cursed spawn!", NamedTextColor.RED));
@@ -146,6 +154,14 @@ public class CursedSpawnMechanic implements CursedMechanic {
         Location loc = player.getLocation();
         if (!isValidSpawnLocation(loc)) {
             player.sendMessage(Component.text("This location is not suitable for the cursed spawn!", NamedTextColor.RED));
+            return false;
+        }
+
+        // Let protection plugins (WorldGuard, GriefPrevention, Lands, ...) veto the crater:
+        // the summon places a spawner and a chest here and may break blocks, so ask
+        // whether this player may break a block at this spot before going ahead.
+        if (!mayModify(player, loc.getBlock())) {
+            player.sendMessage(Component.text("You can't summon a Cursed Spawn in a protected area!", NamedTextColor.RED));
             return false;
         }
 
@@ -235,6 +251,18 @@ public class CursedSpawnMechanic implements CursedMechanic {
         // Make sure there's solid ground reasonably below
         Block groundBlock = world.getHighestBlockAt(location);
         return groundBlock.getY() > world.getMinHeight() + 10;
+    }
+
+    /**
+     * Fires a cancellable {@link BlockBreakEvent} for the player at the block so protection
+     * plugins can refuse. The event is never followed by a real break of that block.
+     */
+    private boolean mayModify(Player player, Block block) {
+        BlockBreakEvent check = new BlockBreakEvent(block, player);
+        check.setDropItems(false);
+        check.setExpToDrop(0);
+        Bukkit.getPluginManager().callEvent(check);
+        return !check.isCancelled();
     }
 
     /**
@@ -334,9 +362,13 @@ public class CursedSpawnMechanic implements CursedMechanic {
             // Find where the block landed
             craterCenter = fallingBlock != null ? fallingBlock.getLocation() : startLocation;
 
-            // Create massive explosion (power of 1 end crystal = ~6)
+            // Create massive explosion (power of 1 end crystal = ~6). Block damage is off by
+            // default; when enabled, the summoning player is the explosion source so the
+            // server fires an EntityExplodeEvent that protection plugins can filter/cancel.
             int explosionPower = plugin.getConfigManager().getConfig().getInt("mechanics.cs25p.explosion.power", 6);
-            world.createExplosion(craterCenter, explosionPower, false, true);
+            boolean breakBlocks = plugin.getConfigManager().getConfig().getBoolean("mechanics.cs25p.explosion.breakBlocks", false);
+            Entity source = player.isOnline() ? player : null;
+            world.createExplosion(craterCenter, explosionPower, false, breakBlocks, source);
 
             // Create additional dramatic effects
             createExplosionEffects();

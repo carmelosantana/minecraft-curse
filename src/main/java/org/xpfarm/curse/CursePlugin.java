@@ -77,9 +77,9 @@ public class CursePlugin extends JavaPlugin {
             plagueManager.stopAllPlagues();
         }
 
-        // Save leaderboard
+        // Drain async leaderboard writes, then flush synchronously
         if (leaderboardManager != null) {
-            leaderboardManager.saveLeaderboard();
+            leaderboardManager.shutdown();
         }
 
         getLogger().info("The Curse plugin has been disabled!");

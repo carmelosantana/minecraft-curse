@@ -18,6 +18,7 @@ import org.bukkit.potion.PotionType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.xpfarm.curse.CursePlugin;
 import org.xpfarm.curse.models.Plague;
+import org.xpfarm.curse.utils.CursePotions;
 import org.xpfarm.curse.utils.MessageUtil;
 
 import net.kyori.adventure.text.Component;
@@ -121,6 +122,11 @@ public class PlagueManager {
 
     public Plague getPlague(Player player) {
         return activePlagues.get(player.getUniqueId());
+    }
+
+    /** A read-only view of the plagues currently running. */
+    public Collection<Plague> getActivePlagues() {
+        return Collections.unmodifiableCollection(activePlagues.values());
     }
 
     public void removePlague(UUID playerId) {
@@ -259,56 +265,15 @@ public class PlagueManager {
     }
 
     private ItemStack createAntidotePotion() {
-        ItemStack potion = new ItemStack(Material.POTION);
-        PotionMeta meta = (PotionMeta) potion.getItemMeta();
-
-        meta.displayName(Component.text("Curse Antidote", NamedTextColor.GREEN));
-        List<Component> lore = Arrays.asList(
-            Component.text("Ends the current curse", NamedTextColor.GRAY),
-            Component.text("Use wisely!", NamedTextColor.YELLOW)
-        );
-        meta.lore(lore);
-
-        // Create custom potion for healing appearance
-        meta.setBasePotionType(PotionType.HEALING); // Base type for appearance
-
-        potion.setItemMeta(meta);
-        return potion;
+        return CursePotions.create(CursePotions.Kind.ANTIDOTE);
     }
 
     private ItemStack createUndoPotion() {
-        ItemStack potion = new ItemStack(Material.POTION);
-        PotionMeta meta = (PotionMeta) potion.getItemMeta();
-
-        meta.displayName(Component.text("Undo Potion", NamedTextColor.BLUE));
-        List<Component> lore = Arrays.asList(
-            Component.text("Reverses damage from last round", NamedTextColor.GRAY),
-            Component.text("Very rare!", NamedTextColor.GOLD)
-        );
-        meta.lore(lore);
-
-        meta.setBasePotionType(PotionType.HEALING);
-
-        potion.setItemMeta(meta);
-        return potion;
+        return CursePotions.create(CursePotions.Kind.UNDO);
     }
 
     public static ItemStack createCurseTriggerPotion() {
-        ItemStack potion = new ItemStack(Material.POTION);
-        PotionMeta meta = (PotionMeta) potion.getItemMeta();
-
-        meta.displayName(Component.text("Curse Trigger", NamedTextColor.DARK_RED));
-        List<Component> lore = Arrays.asList(
-            Component.text("Drink at night to start The Curse", NamedTextColor.GRAY),
-            Component.text("Beware the undead plague!", NamedTextColor.RED)
-        );
-        meta.lore(lore);
-
-        meta.setBasePotionType(PotionType.AWKWARD); // Base type for appearance
-        meta.addCustomEffect(new PotionEffect(PotionEffectType.BAD_OMEN, 1, 0), true);
-
-        potion.setItemMeta(meta);
-        return potion;
+        return CursePotions.create(CursePotions.Kind.TRIGGER);
     }
 
     private ItemStack generateRandomLoot(int round) {

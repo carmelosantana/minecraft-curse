@@ -96,5 +96,24 @@ final class PluginDescriptorTest {
         assertTrue(permissions.containsKey("curse.admin"), "curse.admin must be declared");
         assertTrue(permissions.containsKey("curse.reload"), "curse.reload must be declared");
         assertTrue(permissions.containsKey("curse.use"), "curse.use must be declared");
+        assertTrue(permissions.containsKey("curse.summon.cs25p"), "curse.summon.cs25p must be declared");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void summonPermissionDefaultsToEveryone() throws IOException {
+        Map<String, Object> permissions = (Map<String, Object>) parse(PLUGIN_YML).get("permissions");
+        Map<String, Object> summon = (Map<String, Object>) permissions.get("curse.summon.cs25p");
+        assertEquals(true, summon.get("default"), "summoning stays open to players unless revoked");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void cursedSpawnExplosionDoesNotBreakBlocksByDefault() throws IOException {
+        Map<String, Object> mechanics = (Map<String, Object>) parse(CONFIG_YML).get("mechanics");
+        Map<String, Object> cs25p = (Map<String, Object>) mechanics.get("cs25p");
+        Map<String, Object> explosion = (Map<String, Object>) cs25p.get("explosion");
+        assertEquals(false, explosion.get("breakBlocks"),
+                "a summoning book must not grief builds unless the server owner opts in");
     }
 }

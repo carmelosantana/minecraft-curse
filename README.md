@@ -140,6 +140,23 @@ Administrators can manage player curses using the following commands:
 - `curse.stop` - Can force stop curses (default: op)
 - `curse.reset` - Can reset curses and apply cooldown (default: op)
 - `curse.reload` - Can reload configuration (default: op)
+- `curse.summon.cs25p` - Can use a Book of Summoning to start a Cursed Spawn (default: true)
+
+### Cursed Spawn (CS25P) safety
+
+- Summoning needs `curse.summon.cs25p` (granted to everyone by default; revoke it to
+  disable summoning for a group).
+- Summoning is refused where a protection plugin (WorldGuard, GriefPrevention, Lands, ...)
+  would stop the player breaking a block at their position.
+- The crater explosion does not break blocks unless `mechanics.cs25p.explosion.breakBlocks`
+  is `true`. When it is, the summoning player is the explosion source, so protection
+  plugins can still filter the damage.
+
+### Curse potions
+
+The Curse Trigger, Curse Antidote and Undo Potion are tagged when the plugin creates
+them, so renaming an ordinary potion in an anvil does nothing. Untagged potions made by
+older versions keep working only if both their name and lore match the originals.
 
 ## Configuration
 
@@ -157,6 +174,12 @@ plague:
   combatRadius: 30               # Maximum distance from start location
   minDistanceFromVillages: 100   # Minimum distance from villages
   resetCooldownMinutes: 5        # Cooldown after curse reset (minutes)
+
+mechanics:
+  cs25p:
+    explosion:
+      power: 6                    # Crater explosion power
+      breakBlocks: false          # Let the explosion break blocks (off by default)
 
 cursedBook:
   enabled: true                   # Enable cursed book feature

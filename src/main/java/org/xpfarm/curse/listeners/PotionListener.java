@@ -12,6 +12,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.xpfarm.curse.CursePlugin;
 import org.xpfarm.curse.models.Plague;
+import org.xpfarm.curse.utils.CursePotions;
 import org.xpfarm.curse.utils.MessageUtil;
 
 import net.kyori.adventure.text.Component;
@@ -25,7 +26,7 @@ public class PotionListener implements Listener {
         this.plugin = plugin;
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onPlayerItemConsume(PlayerItemConsumeEvent event) {
         Player player = event.getPlayer();
         ItemStack item = event.getItem();
@@ -34,40 +35,25 @@ public class PotionListener implements Listener {
             return;
         }
 
-        PotionMeta meta = (PotionMeta) item.getItemMeta();
-        if (meta == null) {
+        // Curse potions are identified by a PDC tag set at creation (or, for potions made
+        // by older versions, an exact name + lore match), never by a renameable name alone.
+        CursePotions.Kind kind = CursePotions.identify(item);
+        if (kind != null) {
+            switch (kind) {
+                case TRIGGER -> handleBadOmenPotion(player, event);
+                case ANTIDOTE -> handleAntidotePotion(player, event);
+                case UNDO -> handleUndoPotion(player, event);
+            }
             return;
         }
 
-        // Check for Bad Omen effect or custom curse trigger potion
-        if (meta.hasDisplayName()) {
-            String displayName = meta.getDisplayName(); // Use legacy method for simplicity
-
-            if (displayName != null && (displayName.contains("Bad Omen") || displayName.contains("Curse Trigger"))) {
-                handleBadOmenPotion(player, event);
-                return;
-            }
-        }
-
-        // Also check if the potion has bad omen effect
-        if (meta.hasCustomEffects()) {
+        // A potion carrying a Bad Omen custom effect (only obtainable via commands) still
+        // starts the curse, as documented.
+        if (item.getItemMeta() instanceof PotionMeta meta && meta.hasCustomEffects()) {
             for (PotionEffect effect : meta.getCustomEffects()) {
                 if (effect.getType().equals(PotionEffectType.BAD_OMEN)) {
                     handleBadOmenPotion(player, event);
                     return;
-                }
-            }
-        }
-
-        // Check for custom curse potions
-        if (meta.hasDisplayName()) {
-            String displayName = meta.getDisplayName(); // Use legacy method for simplicity
-
-            if (displayName != null) {
-                if (displayName.contains("Curse Antidote")) {
-                    handleAntidotePotion(player, event);
-                } else if (displayName.contains("Undo Potion")) {
-                    handleUndoPotion(player, event);
                 }
             }
         }

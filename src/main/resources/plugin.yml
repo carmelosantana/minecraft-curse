@@ -23,6 +23,7 @@ permissions:
       curse.stop: true
       curse.reset: true
       curse.reload: true
+      curse.summon.cs25p: true
   curse.use:
     description: Can use basic curse commands and drink bad omen potion
     default: true
@@ -38,3 +39,6 @@ permissions:
   curse.reload:
     description: Can reload plugin configuration
     default: op
+  curse.summon.cs25p:
+    description: Can use a Book of Summoning to start a Cursed Spawn (CS25P)
+    default: true

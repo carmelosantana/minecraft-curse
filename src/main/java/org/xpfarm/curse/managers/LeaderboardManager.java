@@ -9,6 +9,8 @@ import org.bukkit.NamespacedKey;
 import org.xpfarm.curse.CursePlugin;
 import org.xpfarm.curse.models.Plague;
 import org.xpfarm.curse.models.CurseActivity;
+import org.xpfarm.curse.utils.AtomicFiles;
+import org.xpfarm.curse.utils.CoalescingWriter;
 import org.xpfarm.curse.utils.MessageUtil;
 
 import net.kyori.adventure.text.Component;
@@ -17,12 +19,14 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 public class LeaderboardManager {
 
     private final CursePlugin plugin;
     private final File leaderboardFile;
     private FileConfiguration leaderboardConfig;
+    private final CoalescingWriter writer;
 
     // Persistent Data Container keys
     private final NamespacedKey totalCompletionsKey;
@@ -33,6 +37,8 @@ public class LeaderboardManager {
     public LeaderboardManager(CursePlugin plugin) {
         this.plugin = plugin;
         this.leaderboardFile = new File(plugin.getDataFolder(), "leaderboard.yml");
+        this.writer = new CoalescingWriter(leaderboardFile.toPath(), "TheCurse-leaderboard",
+            e -> plugin.getLogger().severe("Could not save leaderboard file: " + e.getMessage()));
 
         // Initialize PDC keys
         this.totalCompletionsKey = new NamespacedKey(plugin, "curse_total_completions");
@@ -49,12 +55,33 @@ public class LeaderboardManager {
         leaderboardConfig = YamlConfiguration.loadConfiguration(leaderboardFile);
     }
 
+    /** Synchronous save; used for the final flush on disable. */
     public void saveLeaderboard() {
+        if (leaderboardConfig == null) {
+            return;
+        }
         try {
-            leaderboardConfig.save(leaderboardFile);
+            AtomicFiles.write(leaderboardFile.toPath(), leaderboardConfig.saveToString());
         } catch (IOException e) {
             plugin.getLogger().severe("Could not save leaderboard file: " + e.getMessage());
         }
+    }
+
+    /**
+     * Snapshots the leaderboard on the calling (main) thread and writes it off-thread, so a
+     * curse ending never blocks the tick on disk I/O.
+     */
+    public void saveLeaderboardAsync() {
+        if (leaderboardConfig == null) {
+            return;
+        }
+        writer.submit(leaderboardConfig.saveToString());
+    }
+
+    /** Waits for queued async writes, then flushes the current state synchronously. */
+    public void shutdown() {
+        writer.shutdown(5, TimeUnit.SECONDS);
+        saveLeaderboard();
     }
 
     public void updatePlayerStats(UUID playerId, Plague plague) {
@@ -156,8 +183,8 @@ public class LeaderboardManager {
             leaderboardConfig.set(path + ".highestRound", plague.getCurrentRound());
         }
 
-        // Save changes
-        saveLeaderboard();
+        // Save changes off the main thread
+        saveLeaderboardAsync();
     }
 
     /**
@@ -240,8 +267,8 @@ public class LeaderboardManager {
             leaderboardConfig.set(path + ".highestRound", activity.getCurrentRound());
         }
 
-        // Save changes
-        saveLeaderboard();
+        // Save changes off the main thread
+        saveLeaderboardAsync();
     }
 
     public void displayLeaderboard(CommandSender sender) {

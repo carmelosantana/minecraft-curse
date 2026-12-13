@@ -2,6 +2,35 @@
 
 All notable changes to The Curse are documented here.
 
+## [Unreleased]
+
+### Security
+
+- Cursed Spawn (CS25P) summoning now needs the new `curse.summon.cs25p` permission
+  (default: true) and is refused where a protection plugin vetoes a block break at the
+  player's position (checked with a cancellable `BlockBreakEvent`).
+- The crater explosion no longer breaks blocks by default. The previously ignored
+  `mechanics.cs25p.explosion.breakBlocks` key is now honoured and ships as `false`; when
+  enabled, the summoning player is the explosion source so protection plugins see an
+  `EntityExplodeEvent`. Existing configs that still say `true` keep breaking blocks.
+- Curse Trigger, Curse Antidote and Undo potions are tagged in their persistent data at
+  creation and identified by that tag. A renamed ordinary potion no longer works (the
+  Undo Potion's full heal was reachable this way). Untagged potions from older versions
+  are still accepted when both name and lore match exactly, which an anvil cannot forge.
+  Potions merely named "Bad Omen" no longer start a curse; a real Bad Omen effect still does.
+
+### Changed
+
+- Leaderboard saves are snapshotted on the main thread and written off-thread (temp file,
+  then atomic move), coalescing bursts; shutdown drains pending writes and flushes once.
+- Plague HUD updates no longer clear the action bar of players standing near a different
+  active plague, nor send empty action bars to players who had no HUD.
+
+### Fixed
+
+- Expired cooldowns are pruned, and quit-with-curse records are forgotten after the reset
+  cooldown window, so players who never return don't accumulate in memory.
+
 ## 0.2.2 - 2026-07-20
 
 ### Fixed

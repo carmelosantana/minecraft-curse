@@ -1,6 +1,7 @@
 package org.xpfarm.curse.managers;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -11,7 +12,9 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -78,6 +81,15 @@ public class HUDManager {
 
         int radius = plugin.getConfigManager().getCombatRadius();
 
+        // Where every active plague's owner is, so a player near another plague keeps their HUD.
+        List<Point> plagueCenters = new ArrayList<>();
+        for (Plague active : plugin.getPlagueManager().getActivePlagues()) {
+            Player owner = active.getPlayer();
+            if (active.isActive() && owner != null && owner.isOnline()) {
+                plagueCenters.add(Point.of(owner.getLocation()));
+            }
+        }
+
         // Update HUD for all players within radius
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (player.getWorld().equals(plagueOwner.getWorld()) &&
@@ -87,11 +99,36 @@ public class HUDManager {
                 if (!activeTasks.containsKey(player.getUniqueId())) {
                     startHUD(player, plague);
                 }
-            } else {
-                // Player is outside radius, stop their HUD
+            } else if (activeTasks.containsKey(player.getUniqueId())
+                    && !coveredByAny(Point.of(player.getLocation()), plagueCenters, radius)) {
+                // Outside every active plague's radius: stop their HUD
                 stopHUD(player);
             }
         }
+    }
+
+    /** A position reduced to plain values so coverage can be computed without a server. */
+    record Point(UUID world, double x, double y, double z) {
+        static Point of(Location location) {
+            return new Point(location.getWorld().getUID(), location.getX(), location.getY(), location.getZ());
+        }
+    }
+
+    /** True when {@code viewer} is within {@code radius} of any of {@code centers} in the same world. */
+    static boolean coveredByAny(Point viewer, List<Point> centers, double radius) {
+        double radiusSquared = radius * radius;
+        for (Point center : centers) {
+            if (!center.world().equals(viewer.world())) {
+                continue;
+            }
+            double dx = center.x() - viewer.x();
+            double dy = center.y() - viewer.y();
+            double dz = center.z() - viewer.z();
+            if (dx * dx + dy * dy + dz * dz <= radiusSquared) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

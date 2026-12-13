@@ -51,11 +51,15 @@ mechanics:
   cs25p:
     name: "Cursed Spawn"
     enabled: true
+    # Summoning needs the curse.summon.cs25p permission (default: everyone) and is refused
+    # where a protection plugin would stop the player breaking a block.
     explosion:
       type: crystal
       power: 6
       radius: 10
-      breakBlocks: true
+      # Let the crater explosion break blocks. Off by default; when on, protection plugins
+      # can still filter the damage through EntityExplodeEvent.
+      breakBlocks: false
     spawner:
       entity: baby_zombie
       maxWaves: 5

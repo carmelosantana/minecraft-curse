@@ -13,6 +13,7 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.xpfarm.curse.CursePlugin;
 import org.xpfarm.curse.models.Plague;
 import org.xpfarm.curse.mechanics.CursedSpawnMechanic;
+import org.xpfarm.curse.utils.Expiry;
 import org.xpfarm.curse.utils.MessageUtil;
 
 import net.kyori.adventure.text.Component;
@@ -30,6 +31,11 @@ public class PlayerListener implements Listener {
     public PlayerListener(CursePlugin plugin) {
         this.plugin = plugin;
         this.lastQuitTime = new HashMap<>();
+    }
+
+    /** How long a quit-with-curse is remembered: the reset cooldown length. */
+    private long quitPenaltyWindowMillis() {
+        return plugin.getConfigManager().getResetCooldownMinutes() * 60 * 1000L;
     }
 
     @EventHandler
@@ -54,7 +60,9 @@ public class PlayerListener implements Listener {
 
         // Track quit time if player has active curse
         if (plugin.getPlagueManager().hasActivePlague(player)) {
-            lastQuitTime.put(player.getUniqueId(), System.currentTimeMillis());
+            long now = System.currentTimeMillis();
+            Expiry.removeOlderThan(lastQuitTime, now, quitPenaltyWindowMillis());
+            lastQuitTime.put(player.getUniqueId(), now);
             // End the plague but don't set cooldown yet (wait for rejoin)
             plugin.getPlagueManager().stopPlague(player);
         }
@@ -66,10 +74,11 @@ public class PlayerListener implements Listener {
         UUID playerId = player.getUniqueId();
 
         // Check if player quit with active curse
-        if (lastQuitTime.containsKey(playerId)) {
+        Long quitAt = lastQuitTime.remove(playerId);
+        // A player who stayed away longer than the cooldown has already waited it out.
+        if (quitAt != null && System.currentTimeMillis() - quitAt <= quitPenaltyWindowMillis()) {
             // Set cooldown for rejoining after quitting with curse
             plugin.getCooldownManager().setCooldown(player);
-            lastQuitTime.remove(playerId);
 
             MessageUtil.sendMessage(player, Component.text("Your curse was reset due to leaving the server. You must wait before starting another one.", NamedTextColor.YELLOW));
         }

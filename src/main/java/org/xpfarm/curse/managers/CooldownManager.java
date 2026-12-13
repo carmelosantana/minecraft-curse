@@ -2,6 +2,7 @@ package org.xpfarm.curse.managers;
 
 import org.bukkit.entity.Player;
 import org.xpfarm.curse.CursePlugin;
+import org.xpfarm.curse.utils.Expiry;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -22,7 +23,10 @@ public class CooldownManager {
     }
 
     public void setCooldown(UUID playerId) {
-        long cooldownTime = System.currentTimeMillis() + (plugin.getConfigManager().getResetCooldownMinutes() * 60 * 1000L);
+        long now = System.currentTimeMillis();
+        // Drop cooldowns that already ran out (players who never came back) as we add one.
+        Expiry.removeExpiredDeadlines(cooldowns, now);
+        long cooldownTime = now + (plugin.getConfigManager().getResetCooldownMinutes() * 60 * 1000L);
         cooldowns.put(playerId, cooldownTime);
     }
 
