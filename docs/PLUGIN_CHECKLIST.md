@@ -288,3 +288,20 @@ behaviour. Roll back to `v0.2.1` if anything regresses.
 2. Inspect the packaged JAR and review the no-op `maven-shade-plugin` (§6).
 3. Audit `.github/workflows/build.yml` permissions and sweep for `herobrinesystems` references
    (§2, §8).
+
+## Release log — v0.3.0 (2026-12-13, Paper 26.3 security and CPU pass)
+
+- **Scope.** Retarget to Paper 26.3 (paper-api `26.3.build.273-stable`, `api-version: '26.3'`;
+  26.1.2 unsupported since 2026-07-26), fixes from the Codex Sol 5.6 / Daybreak Blue security
+  review (see this repo's commit log), and workflow actions pinned to commit SHAs.
+- **Gate 6.** `mvn clean verify` on Java 25.0.3: Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, BUILD SUCCESS.
+- **Gate 7a/7b.** Full-roster `xpfarm-test-stack matrix up --from-local` on Paper 26.3
+  (protocol 777): 23/23 PRESENT, no plugin errors in the boot log. Idle and synthetic-load
+  JFR profiles via `tools/xpfarm-cpu-profile`; tick time 0.1 ms. No client join was performed.
+- **Gate 8b/9.** Main run `49170952495` completed/success; tag run
+  `49171448909` completed/success; assets are exactly one JAR plus `SHA256SUMS.txt`, no
+  `original-*`; `sha256sum --check`: `curse-0.3.0.jar: OK`.
+- **Published as a prerelease on purpose.** Production reported Paper 26.2 on 2026-12-13, and a
+  26.3 `api-version` will not load there. The updater follows the latest *stable* release, so
+  production keeps the previous version until the operator moves the server to 26.3 and the
+  release is flipped with `gh release edit v0.3.0 --prerelease=false --latest`.
