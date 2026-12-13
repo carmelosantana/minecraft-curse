@@ -1,7 +1,7 @@
 name: TheCurse
 version: '${project.version}'
 description: A dynamic survival challenge plugin with plague-style siege events
-api-version: '1.21'
+api-version: '26.3'
 main: org.xpfarm.curse.CursePlugin
 author: Carmelo Santana
 website: https://xpfarm.org
